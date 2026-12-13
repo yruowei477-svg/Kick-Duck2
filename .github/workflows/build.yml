@@ -1,0 +1,35 @@
+name: Build KickDuck VST3 (Windows)
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure CMake
+        run: cmake -B build -G "Visual Studio 17 2022" -A x64
+
+      - name: Build VST3 and Standalone (Release)
+        run: cmake --build build --config Release --target KickDuck_VST3 KickDuck_Standalone --parallel
+
+      - name: Collect build outputs
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Copy-Item -Recurse -Force "build/KickDuck_artefacts/Release/VST3/KickDuck.vst3" "dist/KickDuck.vst3"
+          Copy-Item -Force "build/KickDuck_artefacts/Release/Standalone/KickDuck.exe" "dist/KickDuck.exe"
+
+      - name: Upload KickDuck VST3 Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: KickDuck-Windows-VST3
+          path: dist/
+          retention-days: 30
